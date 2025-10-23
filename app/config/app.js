@@ -1,11 +1,9 @@
 // app/app-config.js
 
 import {
-  HomeIcon,
   ReceiptDollarFilledIcon,
   QuestionCircleIcon,
-  SettingsIcon,
-  ContentIcon,
+  FileIcon,
 } from "@shopify/polaris-icons";
 import { BillingInterval } from "@shopify/shopify-app-remix/server";
 
@@ -21,20 +19,10 @@ const appConfig = {
   // Menu data - Add more menu items as needed
   menuData: [
     {
-      label: "Dashboard",
-      destination: "/app",
-      icon: HomeIcon,
+      label: "Files",
+      destination: "/app/files",
+      icon: FileIcon,
       rel: "home",
-    },
-    {
-      label: "Content",
-      destination: "/app/contents",
-      icon: ContentIcon,
-    },
-    {
-      label: "Settings",
-      destination: "/app/settings",
-      icon: SettingsIcon,
     },
     {
       label: "Pricing",
@@ -46,7 +34,6 @@ const appConfig = {
       destination: "/app/faq",
       icon: QuestionCircleIcon,
     },
-    // Add more menu items as needed
   ],
 
   // Pricing data
@@ -57,52 +44,56 @@ const appConfig = {
       amount: 0,
       currencyCode: "USD",
       interval: BillingInterval.Every30Days,
-      description: "For small business",
-      cta_label: "Upgrade to unlock all features",
+      description: "Perfect for testing and small stores",
+      cta_label: "Get Started",
       features: [
-        "1k pages views & visitors",
-        "10 basic features",
-        "Basic customisation",
-        "Basic support",
+        "Download up to 50 files per month",
+        "Basic file management",
+        "Standard download speeds",
+        "Email support (48h response)",
+        "Access to public resources",
+      ],
+    },
+
+    {
+      name: "Basic",
+      id: "basic",
+      subheader: "Most Popular",
+      amount: 5,
+      currencyCode: "USD",
+      trialDays: 7,
+      interval: BillingInterval.Every30Days,
+      description: "Great for growing businesses",
+      cta_label: "Start 7-Day Free Trial",
+      features: [
+        "Download unlimited files",
+        "Advanced file organization",
+        "Bulk download with ZIP compression",
+        "Priority download speeds",
+        "Advanced search and filters",
+        "Email support (24h response)",
+        "Regular feature updates",
       ],
     },
 
     {
       name: "Pro",
       id: "pro",
-      amount: 19,
+      amount: 10,
       currencyCode: "USD",
       trialDays: 7,
-      interval: BillingInterval.Every30Days,
-      description: "For growing business",
-      cta_label: "Start 7-days trial",
+      interval: BillingInterval.Annual,
+      description: "Best value for serious businesses",
+      cta_label: "Start 7-Day Free Trial",
       features: [
-        "Unlimted pages views & visitors",
-        "All features",
-        "Customisation",
-        "Fast email support",
-        "Custom domain",
-      ],
-    },
-
-    {
-      name: "Premium",
-      id: "premium",
-      subheader: "Most popular",
-      amount: 49,
-      currencyCode: "USD",
-      trialDays: 7,
-      interval: BillingInterval.Every30Days,
-      description: "For large business",
-      cta_label: "Start 7-days trial",
-      features: [
-        "Unlimted pages views & visitors",
-        "All features",
-        "Customisation",
-        "Dedicated developer support",
-        "Priority email support",
-        "Custom domain",
-        "Custom analytics",
+        "Everything in Basic plan",
+        "Save 83% with annual billing",
+        "Priority email support (12h response)",
+        "Advanced analytics & insights",
+        "API access for integrations",
+        "Custom file organization rules",
+        "Early access to new features",
+        "Dedicated account manager",
       ],
     }
   ],

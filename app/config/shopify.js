@@ -14,6 +14,7 @@ import { MetaObject } from "../entities/metaobject.js";
 import { Metafield } from "../entities/metafield.js";
 import { ShipReady } from "../entities/shipready.js";
 import { Webhook } from "../entities/webhook.js";
+import { Files } from "../entities/files.js";
 
 console.log(
   "---------- LATEST_API_VERSION: ",
@@ -89,12 +90,14 @@ export const authenticateExtra = async (request) => {
   const metafield = new Metafield(admin);
   const shipReady = new ShipReady(admin, session);
   const webhook = new Webhook(admin);
+  const files = new Files(admin);
 
   return {
     metaobject,
     metafield,
     shipReady,
     webhook,
+    files,
     admin,
     billing,
     cors,

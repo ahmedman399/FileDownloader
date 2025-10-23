@@ -10,27 +10,36 @@ import {
 export const Heading = ({ currentPlan }) => (
   <Layout.Section>
     <Card>
-      <InlineStack align="space-between">
-        <BlockStack gap="200">
-          <Text variant="headingMd" fontWeight="semibold">
-            Please select a plan that suits your business
+      <InlineStack align="space-between" blockAlign="center">
+        <BlockStack gap="300">
+          <Text variant="heading2xl" as="h1">
+            Choose the Perfect Plan
           </Text>
 
-          <Text tone="subdued">
-            You are currently on the <strong>{currentPlan?.name}</strong> plan
-            and have
-            {currentPlan?.name.toLowerCase() == "free"
-              ? "limited"
-              : "unlimited"}
-            access to all the features.
-            <br />
-            Please read the FAQ section below for more information.
+          <Text variant="bodyLg" tone="subdued">
+            Download and manage your Shopify files with ease. Start with our free plan
+            or upgrade for unlimited access and advanced features.
           </Text>
+
+          <InlineStack gap="200" blockAlign="center">
+            <Text variant="bodyMd" fontWeight="semibold">
+              Current plan:
+            </Text>
+            <Text variant="bodyMd" tone="success">
+              {currentPlan?.name || "Free"}
+            </Text>
+          </InlineStack>
+
+          {currentPlan?.name.toLowerCase() === "free" && (
+            <Text variant="bodySm" tone="subdued">
+              💡 Upgrade to unlock unlimited downloads, bulk operations, and priority support.
+            </Text>
+          )}
         </BlockStack>
         <Image
           source="https://cdn.shopify.com/s/files/1/0725/8836/2008/files/bill.png?v=1685711340"
-          alt="Billing guide"
-          style={{ width: "90px", height: "90px" }}
+          alt="Pricing plans"
+          style={{ width: "120px", height: "120px" }}
         />
       </InlineStack>
     </Card>

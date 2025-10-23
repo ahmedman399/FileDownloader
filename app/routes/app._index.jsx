@@ -1,62 +1,44 @@
 import { json } from "@remix-run/node";
 import { authenticateExtra } from "../config/shopify";
-import { Dashboard } from "../components/dashboard";
-import { EventModel } from "../models/event.model";
+import Files from "../components/files/index.jsx";
 
 export const loader = async ({ request }) => {
-  const { session, shipReady } = await authenticateExtra(request);
+  try {
+    const { files: filesEntity } = await authenticateExtra(request);
 
-  // shop here is passed empty string since the seed data is store with shop as ''
-  const sales = await EventModel.list("", { name: "sales" });
-  const orders = await EventModel.list("", { name: "orders" });
-  const customers = await EventModel.list("", { name: "customers" });
-  const revenues = await EventModel.list("", { name: "revenues" });
-  const views = await EventModel.list("", { name: "views" });
-  const sessions = await EventModel.list("", { name: "sessions" });
-  const channelSales = await EventModel.list("", { name: "channelSales" });
-  const fulfilledOrders = await EventModel.list("", {
-    name: "fulfilledOrders",
-  });
-  const returningCustomerRates = await EventModel.list("", {
-    name: "returningCustomerRates",
-  });
+    // Get cursor from URL params for pagination
+    const url = new URL(request.url);
+    const cursor = url.searchParams.get("cursor");
 
-  const verifyAppEmbed = await shipReady.verifyAppEmbed();
+    // Fetch files from Shopify Admin API
+    const { files, pageInfo } = await filesEntity.getFiles({
+      first: 50,
+      after: cursor,
+    });
 
-  return json({
-    sales,
-    orders,
-    customers,
-    revenues,
-    views,
-    sessions,
-    channelSales,
-    fulfilledOrders,
-    returningCustomerRates,
-    shop: session.shop,
-    verifyAppEmbed,
-    uuid: process.env.SHOPIFY_THEME_APP_EXTENSION_ID,
-  });
-};
-
-export const action = async ({ request }) => {
-  const { shipReady } = await authenticateExtra(request);
-  const verifyAppEmbed = await shipReady.verifyAppEmbed();
-
-  const isEmbedEnabled = verifyAppEmbed.length > 0 && !verifyAppEmbed[0].disabled;
-  const status = {
-    message: isEmbedEnabled
-      ? "App embed is enabled successfully!"
-      : "App embed is still disabled. Please enable it in your theme settings.",
-    type: isEmbedEnabled ? "success" : "error",
-  };
-
-  return json({
-    verifyAppEmbed,
-    status,
-  });
+    return json({
+      files,
+      pageInfo,
+      error: null,
+    });
+  } catch (error) {
+    console.error("Error loading files:", error);
+    return json(
+      {
+        files: [],
+        pageInfo: {
+          hasNextPage: false,
+          hasPreviousPage: false,
+          endCursor: null,
+          startCursor: null,
+        },
+        error: error.message || "Failed to load files",
+      },
+      { status: 500 },
+    );
+  }
 };
 
 export default function Index() {
-  return <Dashboard />;
+  return <Files />;
 }

@@ -33,35 +33,49 @@ export const Plans = ({ currentPlan }) => {
                   : "bg-surface"
               }
             >
-              <BlockStack gap="100">
+              <BlockStack gap="200">
                 <div
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    minHeight: "32px",
                   }}
                 >
                   <Text variant="headingLg" as="h2">
                     {plan.name}
                   </Text>
+                  {plan.subheader && !currentPlan?.name.toLowerCase() == plan.name.toLowerCase() && (
+                    <Badge tone="success">{plan.subheader}</Badge>
+                  )}
                   {currentPlan?.name.toLowerCase() ==
                     plan.name.toLowerCase() && (
                     <Badge tone="info">Current plan</Badge>
                   )}
                 </div>
 
-                <Text tone="success" fontWeight="bold" variant="bodyLg">
-                  {plan.amount == "0" ? "Free" : "$" + plan.amount}
+                <div>
+                  <Text tone="success" fontWeight="bold" variant="heading2xl" as="span">
+                    {plan.amount == "0" ? "Free" : "$" + plan.amount}
+                  </Text>
                   <Text
                     tone="subdued"
                     as="span"
                     fontWeight="medium"
-                    variant="bodyMd"
+                    variant="bodyLg"
                   >
-                    / month
+                    {plan.interval === "ANNUAL" ? " / year" : " / month"}
                   </Text>
-                </Text>
-                <Text> {plan.description} </Text>
+                  {plan.interval === "ANNUAL" && (
+                    <div style={{ marginTop: "4px" }}>
+                      <Text variant="bodySm" tone="subdued">
+                        That's only $0.83/month — save 83%!
+                      </Text>
+                    </div>
+                  )}
+                </div>
+
+                <Text tone="subdued" variant="bodyMd"> {plan.description} </Text>
               </BlockStack>
 
               <div style={{ margin: "0.5rem" }}></div>
@@ -125,11 +139,11 @@ export const Plans = ({ currentPlan }) => {
                   </Button>
                 )}
 
-              {/* If user is on free plan, show upgrade button with correct plan selector based on order count */}
+              {/* If user is on free plan, show upgrade button to Basic */}
               {currentPlan?.name.toLowerCase() == "free" &&
                 plan?.name.toLowerCase() == "free" && (
                   <Form method="POST">
-                    <input type="hidden" value="pro" name="plan" />
+                    <input type="hidden" value="basic" name="plan" />
                     <Button
                       variant="primary"
                       loading={loading[index]}
@@ -141,7 +155,7 @@ export const Plans = ({ currentPlan }) => {
                       }}
                       fullWidth
                     >
-                      {plan.cta_label}
+                      Upgrade to Basic
                     </Button>
                   </Form>
                 )}
