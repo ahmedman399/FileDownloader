@@ -1,76 +1,50 @@
-import { Tabs, Icon } from "@shopify/polaris";
-import { useState, useCallback, useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { useNavigate } from "@remix-run/react";
-import appConfig from "../../config/app";
-
-const { IDENTIFIER_PREFIX } = appConfig;
-
-function TabIcon({ children }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: "0.2rem" }}>
-      {children}
-    </div>
-  );
-}
+import { Tabs, Icon, InlineStack, Box } from "@shopify/polaris";
+import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "@remix-run/react";
 
 const TabNavigation = ({ menuData }) => {
-  const [selected, setSelected] = useState();
-  const [isChanging, setIsChanging] = useState(false);
-  const pageClass = appConfig.fullWidthPageLayout ? 'Polaris-Page Polaris-Page--fullWidth' : 'Polaris-Page';
-
+  const [selected, setSelected] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    menuData.forEach((tab, index) => {
-      if (location.pathname.includes(`${tab.destination}`)) {
-        setSelected(index);
-      }
-    });
-  }, [location, menuData]);
+    const currentIndex = menuData.findIndex((tab) =>
+      location.pathname.includes(tab.destination)
+    );
+    if (currentIndex !== -1) {
+      setSelected(currentIndex);
+    }
+  }, [location.pathname, menuData]);
 
-  const handleTabChange = useCallback(
-    (selectedTabIndex) => {
-      navigate(`${menuData[selectedTabIndex].destination}`);
-      shopify.loading(true);
-      setIsChanging(true);
-      setSelected(selectedTabIndex);
-      setTimeout(() => setIsChanging(false), 100);
-    },
-    [menuData],
-  );
-
-  const generateTabsData = (tabs) => {
-    let tempTabs = [];
-    tabs.forEach((tab) => {
-      tempTabs.push({
-        id: `${IDENTIFIER_PREFIX} ${tab.label}`,
-        content: (
-          <TabIcon>
-            {tab.icon && <Icon source={tab.icon} color="base" />}
-            {tab.label}
-          </TabIcon>
-        ),
-        badge: tab?.badge && tab.badge,
-        accessibilityLabel: `Main ${tab.label}`,
-        panelID: IDENTIFIER_PREFIX + `${tab.label}-content`,
-      });
-    });
-    return tempTabs;
+  const handleTabChange = (selectedTabIndex) => {
+    setSelected(selectedTabIndex);
+    navigate(menuData[selectedTabIndex].destination);
   };
 
+  const tabs = menuData.map((tab) => ({
+    id: tab.label.toLowerCase(),
+    content: (
+      <InlineStack gap="100" blockAlign="center">
+        {tab.icon && <Icon source={tab.icon} />}
+        <span>{tab.label}</span>
+      </InlineStack>
+    ),
+    accessibilityLabel: tab.label,
+  }));
+
   return (
-    <div style={{ backgroundColor: "#fff" }}>
-      <div className={pageClass}>
-        <Tabs
-          tabs={generateTabsData(menuData)}
-          selected={selected}
-          onSelect={handleTabChange}
-          disclosureText="More views"
-        ></Tabs>
-      </div>
-    </div>
+    <Box
+      background="bg-surface"
+      borderBlockEndWidth="025"
+      borderColor="border"
+      paddingInline="400"
+    >
+      <Tabs
+        tabs={tabs}
+        selected={selected}
+        onSelect={handleTabChange}
+      />
+    </Box>
   );
 };
 

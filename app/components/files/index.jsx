@@ -26,6 +26,16 @@ export default function Files() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(null);
 
+  // Track downloads for free plan (assuming user is on free plan for now)
+  const [downloadCount, setDownloadCount] = useState(() => {
+    if (typeof window !== "undefined") {
+      return parseInt(localStorage.getItem("filesDownloadCount") || "0", 10);
+    }
+    return 0;
+  });
+  const DOWNLOAD_LIMIT = 10;
+  const isLimitReached = downloadCount >= DOWNLOAD_LIMIT;
+
   // Grid size state with localStorage
   const [gridSize, setGridSize] = useState(() => {
     if (typeof window !== "undefined") {
@@ -67,18 +77,18 @@ export default function Files() {
   // Apply filters
   const filteredFiles = useMemo(() => {
     return files.filter((file) => {
-      // Text search filter
-      const matchesQuery =
-        queryValue === "" ||
-        file.alt.toLowerCase().includes(queryValue.toLowerCase());
+    // Text search filter
+    const matchesQuery =
+      queryValue === "" ||
+      file.alt.toLowerCase().includes(queryValue.toLowerCase());
 
-      // Type filter
-      const matchesType =
-        fileTypeFilter.length === 0 ||
-        fileTypeFilter.includes(getFileTypeCategory(file.type));
+    // Type filter
+    const matchesType =
+      fileTypeFilter.length === 0 ||
+      fileTypeFilter.includes(getFileTypeCategory(file.type));
 
-      return matchesQuery && matchesType;
-    });
+    return matchesQuery && matchesType;
+  });
   }, [files, queryValue, fileTypeFilter]);
 
   // Pagination calculations
@@ -125,6 +135,13 @@ export default function Files() {
   const handleDownload = async () => {
     if (selectedFiles.length === 0 || isDownloading) return;
 
+    // Check download limit for free plan
+    if (isLimitReached) {
+      setDownloadProgress("Download limit reached. Please upgrade to continue.");
+      setTimeout(() => setDownloadProgress(null), 3000);
+      return;
+    }
+
     setIsDownloading(true);
     setDownloadProgress("Preparing download...");
 
@@ -144,6 +161,13 @@ export default function Files() {
 
         downloadBlob(blob, fileName);
         setDownloadProgress("Download complete!");
+
+        // Increment download count
+        const newCount = downloadCount + 1;
+        setDownloadCount(newCount);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("filesDownloadCount", newCount.toString());
+        }
       } else {
         // Multiple files - create ZIP
         setDownloadProgress("Creating ZIP file...");
@@ -175,6 +199,13 @@ export default function Files() {
         const timestamp = new Date().toISOString().split("T")[0];
         downloadBlob(zipBlob, `shopify-files-${timestamp}.zip`);
         setDownloadProgress("Download complete!");
+
+        // Increment download count by number of files downloaded
+        const newCount = downloadCount + selectedFileObjects.length;
+        setDownloadCount(newCount);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("filesDownloadCount", newCount.toString());
+        }
       }
 
       // Clear selection after successful download
@@ -204,11 +235,32 @@ export default function Files() {
     setCurrentPage(1); // Reset to first page
   }, []);
 
-  // Grid size configuration
+  // Grid size configuration with inline styles
   const gridConfig = {
-    small: { cols: "grid-cols-2 md:grid-cols-4 lg:grid-cols-6", imgSize: "small" },
-    medium: { cols: "grid-cols-2 md:grid-cols-3 lg:grid-cols-4", imgSize: "medium" },
-    large: { cols: "grid-cols-1 md:grid-cols-2 lg:grid-cols-3", imgSize: "large" },
+    small: {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+        gap: "1rem"
+      },
+      imgSize: "small"
+    },
+    medium: {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+        gap: "1rem"
+      },
+      imgSize: "medium"
+    },
+    large: {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+        gap: "1rem"
+      },
+      imgSize: "large"
+    },
   };
 
   // Empty state
@@ -260,44 +312,46 @@ export default function Files() {
   // Render file card component
   const FileCard = ({ file }) => {
     const isSelected = selectedFiles.includes(file.id);
+    const minHeight = gridSize === "small" ? "120px" : gridSize === "medium" ? "180px" : "240px";
+    const maxHeight = gridSize === "small" ? "100px" : gridSize === "medium" ? "160px" : "220px";
 
     return (
       <Card key={file.id}>
-        <div style={{ position: "relative" }}>
+        <Box position="relative">
           {/* Selection checkbox */}
-          <div style={{ position: "absolute", top: "8px", left: "8px", zIndex: 10 }}>
+          <Box position="absolute" insetBlockStart="200" insetInlineStart="200" zIndex="10">
             <Checkbox
               checked={isSelected}
               onChange={() => handleToggleFile(file.id)}
             />
-          </div>
+          </Box>
 
-          {/* File preview */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              padding: "16px",
-              minHeight: gridSize === "small" ? "120px" : gridSize === "medium" ? "180px" : "240px",
-              cursor: "pointer",
-            }}
+          {/* File preview - clickable area */}
+          <Box
+            padding="400"
+            minHeight={minHeight}
+            as="button"
+            width="100%"
+            background="bg-surface"
+            borderWidth="0"
             onClick={() => handleToggleFile(file.id)}
           >
-            {file.preview ? (
-              <img
-                src={file.preview}
-                alt={file.alt}
-                style={{
-                  maxWidth: "100%",
-                  maxHeight: gridSize === "small" ? "100px" : gridSize === "medium" ? "160px" : "220px",
-                  objectFit: "contain",
-                }}
-              />
-            ) : (
-              <Icon source={getFileIcon(file.type)} tone="base" />
-            )}
-          </div>
+            <InlineStack align="center" blockAlign="center">
+              {file.preview ? (
+                <img
+                  src={file.preview}
+                  alt={file.alt}
+                  style={{
+                    maxWidth: "100%",
+                    maxHeight: maxHeight,
+                    objectFit: "contain",
+                  }}
+                />
+              ) : (
+                <Icon source={getFileIcon(file.type)} tone="base" />
+              )}
+            </InlineStack>
+          </Box>
 
           {/* File info */}
           <Box padding="300">
@@ -330,7 +384,7 @@ export default function Files() {
               )}
             </BlockStack>
           </Box>
-        </div>
+        </Box>
       </Card>
     );
   };
@@ -338,24 +392,57 @@ export default function Files() {
   return (
     <Page
       title="Files"
-      subtitle={`${filteredFiles.length} of ${files.length} files`}
+      subtitle={
+        isLimitReached
+          ? `${filteredFiles.length} of ${files.length} files - Download limit reached`
+          : `${filteredFiles.length} of ${files.length} files - ${DOWNLOAD_LIMIT - downloadCount} downloads remaining`
+      }
       primaryAction={
         selectedFiles.length > 0
           ? {
-              content: `Download ${selectedFiles.length} ${selectedFiles.length === 1 ? "file" : "files"}`,
-              onAction: handleDownload,
+              content: isLimitReached
+                ? "Upgrade to Download"
+                : `Download ${selectedFiles.length} ${selectedFiles.length === 1 ? "file" : "files"}`,
+              onAction: isLimitReached ? () => window.location.href = "/app/pricing" : handleDownload,
               loading: isDownloading,
               disabled: isDownloading,
+              tone: isLimitReached ? "critical" : undefined,
             }
           : undefined
       }
     >
       <Layout>
+        {/* Download Limit Warning Banner */}
+        {isLimitReached && (
+          <Layout.Section>
+            <Banner
+              tone="warning"
+              title="Download Limit Reached"
+              action={{
+                content: "Upgrade Now",
+                url: "/app/pricing",
+              }}
+            >
+              You've reached the free plan limit of {DOWNLOAD_LIMIT} files. Upgrade to Basic or Pro plan for unlimited downloads.
+            </Banner>
+          </Layout.Section>
+        )}
+
         {/* Download Progress Banner */}
         {downloadProgress && (
           <Layout.Section>
-            <Banner tone={isDownloading ? "info" : "success"}>
+            <Banner tone={isDownloading ? "info" : downloadProgress.includes("limit") ? "critical" : "success"}>
               {downloadProgress}
+            </Banner>
+          </Layout.Section>
+        )}
+
+        {/* Downloads Remaining Info */}
+        {!isLimitReached && downloadCount > 0 && (
+          <Layout.Section>
+            <Banner tone="info">
+              Free Plan: You have {DOWNLOAD_LIMIT - downloadCount} downloads remaining out of {DOWNLOAD_LIMIT}.{" "}
+              <Button url="/app/pricing" plain monochrome>Upgrade for unlimited downloads</Button>
             </Banner>
           </Layout.Section>
         )}
@@ -368,7 +455,7 @@ export default function Files() {
                 {/* Top Row: Search and File Type Filter */}
                 <InlineStack gap="400" blockAlign="center" wrap={true}>
                   {/* Search Box */}
-                  <div style={{ flexGrow: 1, minWidth: "250px" }}>
+                  <Box minWidth="250px" width="100%">
                     <TextField
                       placeholder="Search files by name..."
                       value={queryValue}
@@ -377,7 +464,7 @@ export default function Files() {
                       onClearButtonClick={handleQueryValueRemove}
                       autoComplete="off"
                     />
-                  </div>
+                  </Box>
 
                   {/* File Type Filter Buttons */}
                   <ButtonGroup variant="segmented">
@@ -492,11 +579,11 @@ export default function Files() {
               </EmptyState>
             </Card>
           ) : (
-            <div className={`grid gap-4 ${gridConfig[gridSize].cols}`}>
+            <Box as="div" style={gridConfig[gridSize].style}>
               {paginatedFiles.map((file) => (
                 <FileCard key={file.id} file={file} />
               ))}
-            </div>
+            </Box>
           )}
         </Layout.Section>
 
@@ -513,7 +600,7 @@ export default function Files() {
                   </Text>
 
                   {/* Pagination buttons */}
-                  <ButtonGroup>
+                <ButtonGroup>
                     <Button
                       disabled={currentPage === 1}
                       onClick={() => handlePageChange(currentPage - 1)}
@@ -552,9 +639,9 @@ export default function Files() {
                     >
                       Next
                     </Button>
-                  </ButtonGroup>
-                </InlineStack>
-              </Box>
+                </ButtonGroup>
+              </InlineStack>
+            </Box>
             </Card>
           </Layout.Section>
         )}
